@@ -37,8 +37,54 @@
         </p> -->
     </div>
 
+
+    <section id="healthy-section">
+            <h2>What does healthy sleep look like?</h2>
+            <p class="description">
+                Below is a visualization of a full night of sleep from a healthy sleeper (<a href="https://nemar.org/dataset/nm000111?utm_source=chatgpt.com">ISRUC-Sleep</a> subject III002, 41-year-old
+                with no sleep problems). Each horizontal band is one stretch of a sleep stage;
+                the line steps down into deeper sleep and back up toward lighter sleep and REM.
+                Deep sleep (N3) dominates the first half of the night, while REM periods (shaded)
+                grow longer toward morning. Hover a band to see its stage, start time, and length.
+            </p>
+
+            <div id="healthyStats"></div> <!-- summary numbers, filled by script.js -->
+            <div id="vis-healthy"></div>  <!-- holds the hypnogram SVG -->
+        </section>
+    </div>
+
+    <!-- ===== Visualization 3: how sleep disorders affect sleep ===== -->
+        <section id="disorders-section">
+            <h2>How do sleep disorders affect sleep?</h2>
+            <p class="description">
+                Sleep disorders disrupt the night in different ways. <br>
+                <strong>Snoring</strong>: the hoarse, rattling, or rumbling sound made during sleep when 
+                air flows past relaxed tissues in your throat, causing them to vibrate. 
+                Unlike apnea, usually doesn't repeatedly wake the
+                sleeper, so overall sleep structure often stays close to normal.<br>
+                <strong>Obstructive sleep
+                apnea</strong>: a common sleep disorder where throat muscles and soft tissues relax 
+                during sleep and block your upper airway, causing you to repeatedly stop or reduce breathing
+            </p>
+
+            <div class="hypno-panel">
+                <h3>Snoring &mdash; subject I050 (31-year-old)</h3>
+                <div id="snoreStats" class="hyp-stats"></div>
+                <div id="vis-snore"></div>
+            </div>
+
+            <div class="hypno-panel">
+                <h3>Obstructive sleep apnea &mdash; subject I074 (52-year-old)</h3>
+                <div id="apneaStats" class="hyp-stats"></div>
+                <div id="vis-apnea"></div>
+            </div>
+        </section>
+
     <!-- Load D3.js -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="js/script.js"></script>
+
+
+
 </body>
 </html>
