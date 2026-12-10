@@ -498,31 +498,8 @@ function formatClock(seconds) {
     return h + "h " + String(m).padStart(2, "0") + "m";
 }
 
-// Inject the styles the hypnograms need once (so styles.css needs no edits)
-function addHypnogramStyles() {
-    if (document.getElementById("hypno-style")) return;
-
-    const style = document.createElement("style");
-    style.id = "hypno-style";
-    style.textContent = `
-        .hypno-panel { margin-top: 26px; }
-        .hypno-panel h3 { margin: 0 0 2px; color: #172f68; }
-        .hypno-connector { fill: none; stroke: #b9c2d0; stroke-width: 1px; stroke-linejoin: round; }
-        .hypno-seg { stroke-width: 4px; stroke-linecap: round; transition: stroke-width .1s ease; }
-        .hypno-hit { fill: transparent; cursor: default; }
-        .rem-band { fill: #63a9a6; opacity: .10; }
-        .hyp-stats { display: flex; flex-wrap: wrap; gap: 22px; margin: 10px 0 4px; }
-        .hyp-stats .stat { display: flex; flex-direction: column; }
-        .hyp-stats .stat-val { font-size: 1.35rem; font-weight: 700; color: #172f68; line-height: 1.1; }
-        .hyp-stats .stat-lbl { font-size: .8rem; color: #667; }
-        .healthy-legend .legend-label { font-size: 12px; fill: #333; }`;
-    document.head.appendChild(style);
-}
-
 // on load, draw every hypnogram (healthy baseline + the three disorders)
 window.addEventListener("load", function () {
-    addHypnogramStyles();
-
     // Visualization 2 — healthy baseline
     drawHypnogram({visId: "vis-healthy", statsId: "healthyStats",
                    dataPath: "data/sub-III002_task-sleep_events.tsv"});
