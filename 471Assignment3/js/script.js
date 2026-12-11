@@ -1,16 +1,9 @@
-// margin code
-const margin = {top: 60, right: 40, bottom: 80, left: 125};
+// ===== Visualization 1: an interactive circular sleep-cycle model =====
+const margin = {top: 50, right: 35, bottom: 45, left: 35};
 const width = 800 - margin.left - margin.right;
-const height = 600 - margin.top - margin.bottom;
+const height = 590 - margin.top - margin.bottom;
 
-// global variables that store the sleep data and scales
-let allData = [];
-let xScale, yScale;
-
-// Sleep stages and their colors
-// Darker blue represents deeper sleep; yellow represents being awake.
-const stageOrder = ["Awake", "REM", "Stage 1", "Stage 2", "Stage 3"];
-
+const stageOrder = ["Awake", "Stage 1", "Stage 2", "Stage 3", "REM"];
 const stageColors = {
     "Awake": "#f2d77a",
     "Stage 1": "#9ba9d8",
@@ -18,233 +11,230 @@ const stageColors = {
     "Stage 3": "#172f68",
     "REM": "#63a9a6"
 };
-
-// Descriptions adapted from the NHLBI information provided
 const stageDescriptions = {
     "Awake": "The awake stage is when you are in neither REM or non-REM sleep. Throughout the night, this stage may be skipped over.",
     "Stage 1": "Stage 1 is the transition between wakefulness and sleep. It is the lightest stage of non-REM sleep.",
-    "Stage 2": "When you reach Stage 2, you are in a light, non-REM sleep. You cycle through Stage 2 multiple times a night, and each round usually lasts longer than the one before",
+    "Stage 2": "When you reach Stage 2, you are in a light, non-REM sleep. You cycle through Stage 2 multiple times a night, and each round usually lasts longer than the one before.",
     "Stage 3": "Stage 3 is called deep sleep or slow-wave sleep, based on a particular pattern that appears in measurements of brain activity. You usually spend more time in this stage early in the night.",
     "REM": "During REM sleep, your eyes twitch and your brain is active. Brain activity is similar to waking hours, and dreaming usually happens during this stage. Your muscles normally become limp to help prevent you from acting out your dreams."
 };
 
-// Example points for ONE 90-minute cycle.
-// The vertical position represents the sleep stage, not a measured quantity.
-const sleepCycle = [
-    {time: 0, stage: "Awake", level: 0, description: stageDescriptions["Awake"]},
-    {time: 5, stage: "Stage 1", level: 2, description: stageDescriptions["Stage 1"]},
-    {time: 15, stage: "Stage 2", level: 3, description: stageDescriptions["Stage 2"]},
-    {time: 35, stage: "Stage 3", level: 4, description: stageDescriptions["Stage 3"]},
-    {time: 55, stage: "Stage 3", level: 4, description: stageDescriptions["Stage 3"]},
-    {time: 65, stage: "Stage 2", level: 3, description: stageDescriptions["Stage 2"]},
-    {time: 78, stage: "REM", level: 1, description: stageDescriptions["REM"]},
-    {time: 90, stage: "Awake", level: 0, description: stageDescriptions["Awake"]}
-];
+// One illustrative cycle. Stage 2 is revisited after deep sleep, but Stage 3
+// appears only once as a distinct entity in the circular diagram.
+const cycleStages = ["Awake", "Stage 1", "Stage 2", "Stage 3", "REM"];
+let selectedStage = "Stage 1";
 
-// Load the data after the page is loaded
 function init() {
-    // In this example, the data is stored directly in an array instead of a CSV.
-    allData = sleepCycle;
-
-    // Initial rendering steps
-    updateAxes();
-    updateVis();
-    addLegend();
-
-    // Show the first stage explanation when the page loads
-    showStageInfo(allData[1]);
+    drawCircularCycle();
+    showStageInfo("Stage 1");
 }
 
-// Draw x and y axes
-// Add ticks and labels, and make sure everything lines up
-function updateAxes() {
-    // Remove old axes and labels before redrawing
-    svg.selectAll(".axis").remove();
-    svg.selectAll(".axis-label").remove();
-
-    // x scale: time in minutes, from 0 to 90
-    xScale = d3.scaleLinear()
-        .domain([0, 90])
-        .range([0, width]);
-
-    const xAxis = d3.axisBottom(xScale)
-        .tickValues([0, 15, 30, 45, 60, 75, 90])
-        // .tickFormat(d => (d / 60).toFixed(2).replace(/0+$/, "").replace(/\\.$/, "") + " h");
-
-    svg.append("g")
-        .attr("class", "axis x-axis")
-        .attr("transform", `translate(0, ${height})`)
-        .call(xAxis);
-
-    // y scale: sleep stage
-    // The higher the level, the deeper the sleep stage.
-    yScale = d3.scaleLinear()
-        .domain([0, 4])
-        .range([height, 0]);
-
-    const yLabels = {
-        0: "Awake",
-        1: "REM",
-        2: "Stage 1",
-        3: "Stage 2",
-        4: "Stage 3"
-    };
-
-    const yAxis = d3.axisLeft(yScale)
-        .tickValues([0, 1, 2, 3, 4])
-        .tickFormat(d => yLabels[d]);
-
-    svg.append("g")
-        .attr("class", "axis y-axis")
-        .call(yAxis);
-
-    // Add axis labels
-    svg.append("text")
-        .attr("x", width / 2)
-        .attr("y", height + margin.bottom - 20)
-        .attr("text-anchor", "middle")
-        .text("Time in one sleep cycle (minutes)")
-        .attr("class", "axis-label");
-
-    svg.append("text")
-        .attr("transform", "rotate(-90)")
-        .attr("x", -height / 2)
-        .attr("y", -margin.left + 25)
-        .attr("text-anchor", "middle")
-        .text("Sleep stage")
-        .attr("class", "axis-label");
+function showStageInfo(stage) {
+    selectedStage = stage;
+    d3.select("#stageTitle").text(stage);
+    d3.select("#stageDescription").text(stageDescriptions[stage]);
+    d3.selectAll(".cycle-node").classed("selected", d => d === stage);
 }
 
-// Draws or updates the sleep-cycle line and points
-function updateVis() {
-    // Remove the old line segments before drawing the updated visualization
-    svg.selectAll(".sleep-line").remove();
+function drawCircularCycle() {
+    const size = Math.min(width, height);
+    const radius = Math.min(size * 0.36, 205);
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const svg = d3.select("#vis").append("svg")
+        .attr("viewBox", `0 0 ${width} ${height}`)
+        .attr("width", "100%")
+        .attr("height", height);
+    const g = svg.append("g").attr("transform", `translate(${centerX},${centerY})`);
 
-    // Draw each line segment separately so each sleep stage has its own color
-    for (let i = 0; i < allData.length - 1; i++) {
-        const currentPoint = allData[i];
-        const nextPoint = allData[i + 1];
+    // Arrow marker for the clockwise progression.
+    svg.append("defs").append("marker")
+    .attr("id", "cycle-arrow")
+    .attr("viewBox", "0 -5 10 10")
+    .attr("refX", 8)
+    .attr("refY", 0)
+    .attr("markerWidth", 8)
+    .attr("markerHeight", 8)
+    .attr("orient", "auto")
+    .attr("markerUnits", "userSpaceOnUse")
+    .append("path")
+    .attr("d", "M0,-5L10,0L0,5")
+    .attr("fill", "#aab3c2");
 
-        svg.append("line")
-            .attr("class", "sleep-line")
-            .attr("x1", xScale(currentPoint.time))
-            .attr("y1", yScale(currentPoint.level))
-            .attr("x2", xScale(nextPoint.time))
-            .attr("y2", yScale(nextPoint.level))
-            .style("stroke", stageColors[nextPoint.stage]);
+    const angles = [-Math.PI / 2, -Math.PI / 2 + 2 * Math.PI / 5,
+        -Math.PI / 2 + 4 * Math.PI / 5, -Math.PI / 2 + 6 * Math.PI / 5,
+        -Math.PI / 2 + 8 * Math.PI / 5];
+    const nodes = cycleStages.map((stage, i) => ({stage, angle: angles[i],
+        x: Math.cos(angles[i]) * radius, y: Math.sin(angles[i]) * radius}));
+
+    // The path revisits the single Stage 2 node after Stage 3.
+    const route = [0, 1, 2, 3, 2, 4, 0];
+    for (let i = 0; i < route.length - 1; i++) {
+        const a = nodes[route[i]], b = nodes[route[i + 1]];
+        let path;
+        
+        if (route[i] === route[i + 1]) continue;
+        
+        // Calculate the direction of the path
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        
+        // Stop the arrow before reaching the destination node
+        const endX = b.x - (dx / distance) * 43;
+        const endY = b.y - (dy / distance) * 43;
+        
+        if (i === 3) {
+            path = `M${a.x},${a.y} Q${centerX * -0.06},${centerY * 0.1} ${endX},${endY}`;
+        } else {
+            const midX = (a.x + endX) / 2;
+            const midY = (a.y + endY) / 2;
+            const pull = i === 5 ? 0.72 : 1.12;
+            path = `M${a.x},${a.y} Q${midX * pull},${midY * pull} ${endX},${endY}`;
+        }
+        
+        g.append("path")
+            .attr("class", "cycle-arrow-path")
+            .attr("d", path)
+            .attr("marker-end", "url(#cycle-arrow)");
     }
 
-    // Bind data to points. The time value is unique for each point.
-    svg.selectAll(".sleep-point")
-        .data(allData, d => d.time)
-        .join(
-            // Enter: add a point for each sleep-stage observation
-            function(enter) {
-                return enter
-                    .append("circle")
-                    .attr("class", "sleep-point")
-                    .attr("cx", d => xScale(d.time))
-                    .attr("cy", d => yScale(d.level))
-                    .attr("r", 8)
-                    .style("fill", d => stageColors[d.stage])
-                    .on("mouseover", function(event, d) {
-                        // Show a tooltip when the user hovers over a point
-                        d3.select("#tooltip")
-                            .style("display", "block")
-                            .html(`<strong>${d.stage}</strong><br/>
-                                   Time: ${d.time} minutes<br/>
-                                   Click for more information.`)
-                            .style("left", (event.pageX + 15) + "px")
-                            .style("top", (event.pageY - 20) + "px");
+    // A small center label reinforces that the diagram represents a repeating cycle.
+    g.append("circle").attr("r", 68).attr("class", "cycle-center");
+    g.append("text").attr("class", "cycle-center-title").attr("text-anchor", "middle")
+        .attr("y", -5).text("Sleep");
+    g.append("text").attr("class", "cycle-center-title").attr("text-anchor", "middle")
+        .attr("y", 19).text("cycle");
 
-                        d3.select(this)
-                            .style("stroke", "#222")
-                            .style("stroke-width", "4px");
-                    })
-                    .on("mouseout", function() {
-                        d3.select("#tooltip")
-                            .style("display", "none");
-
-                        d3.select(this)
-                            .style("stroke", "white")
-                            .style("stroke-width", "2px");
-                    })
-                    .on("click", function(event, d) {
-                        showStageInfo(d);
-
-                        // Highlight the selected point
-                        svg.selectAll(".sleep-point")
-                            .classed("selected", p => p.time === d.time);
-                    });
-            },
-            // Update: reposition existing points
-            function(update) {
-                return update
-                    .attr("cx", d => xScale(d.time))
-                    .attr("cy", d => yScale(d.level))
-                    .style("fill", d => stageColors[d.stage]);
-            },
-            // Exit: remove points that are no longer in the data
-            function(exit) {
-                exit.remove();
-            }
-        );
+    const node = g.selectAll(".cycle-node-group").data(nodes).enter()
+        .append("g").attr("class", "cycle-node-group")
+        .attr("transform", d => `translate(${d.x},${d.y})`)
+        .on("click", (event, d) => showStageInfo(d.stage));
+    node.append("circle").attr("class", "cycle-node").attr("r", 37)
+        .attr("fill", d => stageColors[d.stage])
+        .classed("selected", d => d.stage === selectedStage);
+    node.append("text").attr("class", "cycle-node-label")
+        .attr("text-anchor", "middle").attr("dy", 5)
+        .text(d => d.stage === "Awake" ? "Awake" : d.stage);
+    node.append("title").text(d => `${d.stage}: click for details`);
 }
 
-// Update the explanation below the graph when a point is clicked
-function showStageInfo(d) {
-    d3.select("#stageTitle").text(d.stage);
-    d3.select("#stageDescription").text(d.description);
-}
-
-// Adds a legend so users can decode the line colors
-function addLegend() {
-    const legendItems = [
-        "Awake",
-        "Stage 1",
-        "Stage 2",
-        "Stage 3",
-        "REM"
-    ];
-
-    const legendSize = 10;
-    const legendSpacing = 125;
-
-    // Draw a colored square for each sleep stage
-    svg.selectAll(".legend-square")
-        .data(legendItems)
-        .enter()
-        .append("rect")
-        .attr("class", "legend-square")
-        .attr("x", (d, i) => i * legendSpacing)
-        .attr("y", -margin.top / 2)
-        .attr("width", legendSize)
-        .attr("height", legendSize)
-        .style("fill", d => stageColors[d]);
-
-    // Add the stage name next to each square
-    svg.selectAll(".legend-label")
-        .data(legendItems)
-        .enter()
-        .append("text")
-        .attr("class", "legend-label")
-        .attr("x", (d, i) => i * legendSpacing + 15)
-        .attr("y", -margin.top / 2 + legendSize)
-        .text(d => d)
-        .attr("text-anchor", "start");
-}
-
-// on load, do init()
 window.addEventListener("load", init);
 
-// Create SVG using the same margin convention as the class example
-const svg = d3.select("#vis")
-    .append("svg")
-    .attr("width", width + margin.left + margin.right)
-    .attr("height", height + margin.top + margin.bottom)
-    .append("g")
-    .attr("transform", `translate(${margin.left}, ${margin.top})`);
+// ===== Visualization 2: full-night spiral built from subject III002 =====
+function drawSleepSpiral(config) {
+    const spiralWidth = 880, spiralHeight = 570;
+    const centerX = spiralWidth / 2, centerY = spiralHeight / 2 + 8;
+    const baseRadius = 58, turnSpacing = 37;
+    const svg = d3.select("#" + config.visId).append("svg")
+        .attr("viewBox", `0 0 ${spiralWidth} ${spiralHeight}`)
+        .attr("width", "100%").attr("height", spiralHeight);
 
+    d3.tsv(config.dataPath).then(rows => {
+        const nameMap = {W:"Awake", N1:"Stage 1", N2:"Stage 2", N3:"Stage 3", R:"REM"};
+        const data = rows.map(d => ({time:+d.onset, duration:+d.duration,
+            stage:nameMap[d.trial_type.replace("Sleep stage ", "").trim()] || "Unknown"}))
+            .sort((a,b) => a.time-b.time);
+        const runs = buildRuns(data);
+        const endTime = d3.max(data, d => d.time + d.duration);
+        const sleepStart = (runs.find(d => d.stage !== "Awake" && d.stage !== "Unknown") || runs[0]).start;
+
+        // Group brief REM interruptions into one REM period. A new cycle begins
+        // at the start of each separated REM period; the final turn may be partial.
+        const remRuns = runs.filter(d => d.stage === "REM");
+        const remPeriods = [];
+        remRuns.forEach(r => {
+            const last = remPeriods[remPeriods.length-1];
+            if (last && r.start - last.end <= 30 * 60) last.end = r.end;
+            else remPeriods.push({start:r.start, end:r.end});
+        });
+        const boundaries = [sleepStart, ...remPeriods.map(d => d.end).filter(t => t > sleepStart + 60), endTime];
+        const uniqueBoundaries = boundaries.filter((v,i,a) => i===0 || v-a[i-1] > 60);
+        const cycles = [];
+        for (let i=0; i<uniqueBoundaries.length-1; i++) {
+            if (uniqueBoundaries[i+1] - uniqueBoundaries[i] > 60)
+                cycles.push({start:uniqueBoundaries[i], end:uniqueBoundaries[i+1]});
+        }
+
+        const pointFor = (time, cycleIndex, cycle) => {
+            const duration = cycle.end - cycle.start;
+            // Full cycles use one full revolution; the final, incomplete cycle
+            // is shown proportionally against a 90-minute reference turn.
+            const isLast = cycleIndex === cycles.length-1;
+            const fraction = isLast ? Math.min(1, (time-cycle.start)/(90*60)) :
+                Math.max(0, Math.min(1, (time-cycle.start)/duration));
+            const theta = -Math.PI/2 + fraction * 2*Math.PI;
+            const radial = baseRadius + (cycleIndex + fraction) * turnSpacing;
+            return [centerX + Math.cos(theta)*radial, centerY + Math.sin(theta)*radial];
+        };
+
+        // Faint spiral guide rings and cycle labels.
+        const guide = d3.range(0, cycles.length+1).map(i => {
+            const r = baseRadius + i*turnSpacing;
+            return d3.range(0, 361, 3).map(deg => [centerX+Math.cos((deg-90)*Math.PI/180)*r,
+                centerY+Math.sin((deg-90)*Math.PI/180)*r]);
+        });
+        svg.append("g").selectAll("path").data(guide).enter().append("path")
+            .attr("d", d3.line()).attr("fill", "none").attr("stroke", "#e8ebf0")
+            .attr("stroke-width", 1);
+
+        cycles.forEach((cycle, i) => {
+            const mins = Math.round((cycle.end-cycle.start)/60);
+            const isPartial = i === cycles.length-1 && mins < 60;
+            const labelAngle = -Math.PI/2 + (isPartial ? Math.min(1, mins/90)*2*Math.PI : 2*Math.PI) - 0.05;
+            const labelR = baseRadius + (i+0.95)*turnSpacing;
+            svg.append("text").attr("class", "spiral-cycle-label")
+                .attr("x", centerX+Math.cos(labelAngle)*labelR)
+                .attr("y", centerY+Math.sin(labelAngle)*labelR-8)
+                .attr("text-anchor", "middle")
+                .text(`C${i+1} · ${mins} min${isPartial ? "*" : ""}`);
+        });
+
+        // Draw each scored stage run as a colored section of the spiral.
+        const coloredRuns = [];
+        runs.forEach(run => {
+            cycles.forEach((cycle, i) => {
+                const start = Math.max(run.start, cycle.start);
+                const end = Math.min(run.end, cycle.end);
+                if (end <= start || run.stage === "Unknown") return;
+                const samples = d3.range(0, 9).map(k => start+(end-start)*k/8);
+                coloredRuns.push({stage:run.stage, points:samples.map(t => pointFor(t, i, cycle)),
+                    start, end, cycle:i+1});
+            });
+        });
+        const line = d3.line().curve(d3.curveLinear);
+        svg.append("g").selectAll("path").data(coloredRuns).enter().append("path")
+            .attr("class", "spiral-stage")
+            .attr("d", d => line(d.points))
+            .attr("stroke", d => stageColors[d.stage] || "#ccc")
+            .on("mouseover", function(event,d) {
+                d3.select(this).attr("stroke-width", 10);
+                d3.select("#tooltip").style("display","block")
+                    .html(`<strong>${d.stage}</strong><br/>Cycle ${d.cycle}<br/>${Math.round((d.end-d.start)/60)} min`)
+                    .style("left",(event.pageX+14)+"px").style("top",(event.pageY-18)+"px");
+            }).on("mousemove", event => d3.select("#tooltip")
+                .style("left",(event.pageX+14)+"px").style("top",(event.pageY-18)+"px"))
+            .on("mouseout", function() {
+                d3.select(this).attr("stroke-width", 7);
+                d3.select("#tooltip").style("display","none");
+            });
+
+        // Center note and compact legend.
+        svg.append("text").attr("x",centerX).attr("y",centerY-5)
+            .attr("text-anchor","middle").attr("class","spiral-center")
+            .text("III002");
+        svg.append("text").attr("x",centerX).attr("y",centerY+17)
+            .attr("text-anchor","middle").attr("class","spiral-center-sub")
+            .text("sleep timeline");
+        drawHypLegend(svg.append("g").attr("transform",`translate(28, ${spiralHeight-20})`));
+        fillHypStats(config.statsId, data);
+        d3.select("#"+config.statsId).append("div").attr("class","stat")
+            .html(`<span class="stat-val">${cycles.length}</span><span class="stat-lbl">cycles / partial cycles</span>`);
+    }).catch(err => {
+        d3.select("#"+config.statsId).text("Couldn't load the III002 sleep-event data. Run this project from a local web server.");
+        console.error("[sleep spiral]", err);
+    });
+}
 
 // Shared size for every hypnogram (a whole night, few rows: wide and short).
 const hypMargin = {top: 50, right: 30, bottom: 55, left: 90};
@@ -500,11 +490,15 @@ function formatClock(seconds) {
 
 // on load, draw every hypnogram (healthy baseline + the three disorders)
 window.addEventListener("load", function () {
-    // Visualization 2 — healthy baseline
+    // Visualization 3 — healthy baseline
     drawHypnogram({visId: "vis-healthy", statsId: "healthyStats",
                    dataPath: "data/sub-III002_task-sleep_events.tsv"});
 
-    // Visualization 3 — three common sleep disorders
+    // Visualization 2 — spiral showing repeated cycles for subject III002
+    drawSleepSpiral({visId: "vis-spiral", statsId: "spiralStats",
+                     dataPath: "data/sub-III002_task-sleep_events.tsv"});
+
+    // Visualization 4 — three common sleep disorders
     drawHypnogram({visId: "vis-snore", statsId: "snoreStats",
                    dataPath: "data/sub-I050_task-sleep_events.tsv"});
     drawHypnogram({visId: "vis-apnea", statsId: "apneaStats",
