@@ -167,3 +167,70 @@ body {
     fill: #333; 
 }
 
+.cycle-legend .legend-label {
+    font-size: 12px; 
+    fill: #333; 
+}
+
+
+/* Circular sleep-cycle diagram */
+.cycle-arrow-path {
+    fill: none;
+    stroke: #aab3c2;
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+}
+.cycle-center {
+    fill: #f7f8fb;
+    stroke: #e0e5ed;
+    stroke-width: 1.5px;
+}
+.cycle-center-title {
+    fill: #172f68;
+    font-size: 17px;
+    font-weight: 700;
+}
+.cycle-node-group { cursor: pointer; }
+.cycle-node {
+    stroke: #fff;
+    stroke-width: 3px;
+    transition: stroke-width .12s ease, filter .12s ease;
+}
+.cycle-node:hover, .cycle-node.selected {
+    stroke: #222;
+    stroke-width: 5px;
+}
+.cycle-node-label {
+    fill: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+/* Full-night spiral */
+.spiral-stage {
+    fill: none;
+    stroke-width: 7px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    cursor: pointer;
+}
+.spiral-cycle-label {
+    fill: #344054;
+    font-size: 11px;
+    font-weight: 700;
+}
+.spiral-center {
+    fill: #172f68;
+    font-size: 20px;
+    font-weight: 700;
+}
+.spiral-center-sub {
+    fill: #667085;
+    font-size: 11px;
+}
+/* #vis, #vis-healthy { width: 100%; overflow-x: auto; }
+#vis svg, #vis-healthy svg { display: block; max-width: 100%; height: auto; }
+
+#vis, #vis-cycle { width: 100%; overflow-x: auto; }
+#vis svg, #vis-cycle svg { display: block; max-width: 100%; height: auto; } */
